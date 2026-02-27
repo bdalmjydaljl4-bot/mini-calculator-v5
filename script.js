@@ -1,110 +1,90 @@
-let students = [];
+const num1 = document.getElementById("num1");
+const num2 = document.getElementById("num2");
+const operator = document.getElementById("operator");
+const calculateBtn = document.getElementById("calculate");
+const clearBtn = document.getElementById("clear");
+const result = document.getElementById("result");
+const historyList = document.getElementById("history-list");
+const container = document.querySelector(".calculator-container");
 
-let nameInput = document.getElementById("nameInput");
-let gradeInput = document.getElementById("gradeInput");
-let result = document.getElementById("result");
-let checkBtn = document.getElementById("checkBtn");
-let studentsTableBody = document.querySelector("#studentsTable tbody");
-let averageCell = document.getElementById("averageCell");
+const colorBtn = document.getElementById("color-btn");
+const colorPicker = document.getElementById("color-picker");
 
-function checkResult() {
-    let name = nameInput.value;
-    let grade = Number(gradeInput.value);
+// Load saved background
+const savedColor = localStorage.getItem("bgColor");
+if (savedColor) container.style.backgroundColor = savedColor;
 
-    if (name === "") {
-        result.textContent = "⚠️ اكتب اسمك!";
-        result.style.color = "red";
-        nameInput.classList.remove("shake");
-        void nameInput.offsetWidth;
-        nameInput.classList.add("shake");
+// Load history
+let savedHistory = JSON.parse(localStorage.getItem("calcHistory")) || [];
+savedHistory.forEach(item => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    historyList.appendChild(li);
+});
+
+calculateBtn.addEventListener("click", function () {
+
+    if (num1.value === "" || num2.value === "") {
+        result.textContent = "Please enter both numbers!";
+        result.style.color = "orange";
         return;
     }
 
-    if (gradeInput.value === "" || grade < 0 || grade > 100) {
-        result.textContent = "⚠️ اكتب درجة صحيحة بين 0 و 100";
-        result.style.color = "red";
-        gradeInput.classList.remove("shake");
-        void gradeInput.offsetWidth;
-        gradeInput.classList.add("shake");
-        return;
+    const value1 = Number(num1.value);
+    const value2 = Number(num2.value);
+    const op = operator.value;
+
+    let finalResult;
+
+    if (op === "+") finalResult = value1 + value2;
+    else if (op === "-") finalResult = value1 - value2;
+    else if (op === "*") finalResult = value1 * value2;
+    else if (op === "/") {
+        if (value2 === 0) finalResult = "Cannot divide by zero";
+        else finalResult = value1 / value2;
     }
 
-    students.push({ name, grade });
+    result.textContent = "Result: " + finalResult;
 
-    let rating = "";
-    let rowClass = "";
+    if (typeof finalResult === "number") {
+        if (finalResult > 0) result.style.color = "green";
+        else if (finalResult < 0) result.style.color = "red";
+        else result.style.color = "blue";
 
-    if (grade === 100) {
-        rating = "👑 علامة كاملة";
-        rowClass = "perfect";
-    } else if (grade >= 95) {
-        rating = "🌟 ممتاز جدًا";
-        rowClass = "veryExcellent";
-    } else if (grade >= 90) {
-        rating = "🏆 ممتاز";
-        rowClass = "excellent";
-    } else if (grade >= 80) {
-        rating = "💪 جيد جدًا";
-        rowClass = "good";
-    } else if (grade >= 70) {
-        rating = "🙂 جيد";
-        rowClass = "average";
-    } else if (grade >= 60) {
-        rating = "😐 مقبول";
-        rowClass = "pass";
-    } else {
-        rating = "⚠️ راسب";
-        rowClass = "fail";
+        const now = new Date();
+        const timestamp = now.toLocaleString();
+        const historyEntry = `${value1} ${op} ${value2} = ${finalResult} (${timestamp})`;
+
+        const li = document.createElement("li");
+        li.textContent = historyEntry;
+        historyList.appendChild(li);
+
+        savedHistory.push(historyEntry);
+        localStorage.setItem("calcHistory", JSON.stringify(savedHistory));
     }
+});
 
-    result.textContent = `${rating} يا ${name}`;
-    result.style.color = "";
+clearBtn.addEventListener("click", function () {
+    num1.value = "";
+    num2.value = "";
+    result.textContent = "Result:";
+    result.style.color = "black";
+    historyList.innerHTML = "";
+    localStorage.removeItem("calcHistory");
+});
 
-    let row = document.createElement("tr");
-    row.className = rowClass;
+// Toggle color picker
+colorBtn.addEventListener("click", () => {
+    colorPicker.style.display =
+        colorPicker.style.display === "none" ? "block" : "none";
+});
 
-    row.innerHTML = `
-        <td>${students.length}</td>
-        <td>${name}</td>
-        <td>${grade}</td>
-        <td>${rating}</td>
-        <td>
-            <button class="editBtn">تعديل</button>
-            <button class="deleteBtn">حذف</button>
-        </td>
-    `;
-
-    studentsTableBody.appendChild(row);
-
-    row.querySelector(".editBtn").addEventListener("click", () => {
-        nameInput.value = name;
-        gradeInput.value = grade;
-
-        let index = students.findIndex(s => s.name === name && s.grade === grade);
-        if (index > -1) students.splice(index, 1);
-        row.remove();
-
-        let total = students.reduce((sum, s) => sum + s.grade, 0);
-        averageCell.textContent = students.length ? (total / students.length).toFixed(2) : 0;
+// Change container color
+document.querySelectorAll(".color-choice").forEach(btn => {
+    btn.addEventListener("click", () => {
+        const chosenColor = btn.getAttribute("data-color");
+        container.style.backgroundColor = chosenColor;
+        localStorage.setItem("bgColor", chosenColor);
+        colorPicker.style.display = "none";
     });
-
-    row.querySelector(".deleteBtn").addEventListener("click", () => {
-        let index = students.findIndex(s => s.name === name && s.grade === grade);
-        if (index > -1) students.splice(index, 1);
-        row.remove();
-
-        let total = students.reduce((sum, s) => sum + s.grade, 0);
-        averageCell.textContent = students.length ? (total / students.length).toFixed(2) : 0;
-    });
-
-    let total = students.reduce((sum, s) => sum + s.grade, 0);
-    averageCell.textContent = (total / students.length).toFixed(2);
-
-    nameInput.value = "";
-    gradeInput.value = "";
-    nameInput.focus();
-}
-
-checkBtn.addEventListener("click", checkResult);
-nameInput.addEventListener("keydown", e => { if (e.key === "Enter") checkResult(); });
-gradeInput.addEventListener("keydown", e => { if (e.key === "Enter") checkResult(); });
+});
